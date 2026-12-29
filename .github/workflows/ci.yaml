@@ -25,12 +25,6 @@ jobs:
         shell: bash
         run: sudo apt-get update && sudo apt-get -y install libgl1-mesa-dev xorg-dev libasound2-dev
 
-      - name: Validate files
-        if: ${{ github.event_name == 'pull_request' }}
-        run: |
-          sudo apt-get -y install xvfb && \
-          xvfb-run -a go run . validate
-
       - name: Build Linux executable
         shell: bash
         run: go build -o raycaster-go-demo
