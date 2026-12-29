@@ -2,75 +2,95 @@
 name: Build Executables
 
 on:
+  pull_request:
+    branches: [ "main" ]
   push:
     branches: [ "main" ]
 
 env:
-  GO_VERSION: "1.24"
+  GO_VERSION: "1.27"
 
 jobs:
-
   build-linux:
     name: Build Linux binary
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v6
         with:
           go-version: "${{ env.GO_VERSION }}"
+
       - name: Install dependencies
         shell: bash
         run: sudo apt-get update && sudo apt-get -y install libgl1-mesa-dev xorg-dev libasound2-dev
+
+      - name: Validate files
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          sudo apt-get -y install xvfb && \
+          xvfb-run -a go run . validate
+
       - name: Build Linux executable
         shell: bash
         run: go build -o raycaster-go-demo
+
       - name: Tar it up
         shell: bash
         run: tar -zcvf raycaster-go-demo-linux.tar.gz raycaster-go-demo LICENSE
+
       - name: Upload Linux executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raycaster-go-demo-linux
           path: raycaster-go-demo-linux.tar.gz
 
-  build-mac:
+  build-macos:
     name: Build MacOS binary
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v6
         with:
           go-version: "${{ env.GO_VERSION }}"
+
       - name: Build Mac executable
         shell: bash
         run: go build -o raycaster-go-demo
+
       - name: Tar it up
         shell: bash
-        run: tar -zcvf raycaster-go-demo-mac.tar.gz raycaster-go-demo LICENSE
+        run: tar -zcvf raycaster-go-demo-macos.tar.gz raycaster-go-demo LICENSE
+
       - name: Upload Mac executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: raycaster-go-demo-mac
-          path: raycaster-go-demo-mac.tar.gz
+          name: raycaster-go-demo-macos
+          path: raycaster-go-demo-macos.tar.gz
 
   build-win:
     name: Build Windows binary
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v6
         with:
           go-version: "${{ env.GO_VERSION }}"
+
       - name: Build Windows executable
         shell: bash
         run: go build -o raycaster-go-demo.exe
+
+      - name: Zip Windows release
+        shell: pwsh
+        run: Compress-Archive -Path raycaster-go-demo.exe, LICENSE -DestinationPath raycaster-go-demo-win.zip
+
       - name: Upload Windows executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: raycaster-go-demo-win
-          path: |
-            LICENSE
-            raycaster-go-demo.exe
+          path: raycaster-go-demo-win.zip
