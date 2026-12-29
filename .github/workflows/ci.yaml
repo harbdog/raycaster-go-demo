@@ -9,6 +9,7 @@ on:
 
 env:
   GO_VERSION: "1.27"
+  CGO_ENABLED: "0"
 
 jobs:
   build-linux:
